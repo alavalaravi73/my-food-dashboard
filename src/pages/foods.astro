@@ -1,0 +1,115 @@
+---
+import Layout from "../layouts/Layout.astro";
+import guide from "../data/weight-loss-guide.json";
+---
+
+<Layout
+  title="Foods to Avoid & Prioritize — Food Dashboard"
+  description="Quick grocery-store and kitchen reference for foods to avoid and foods to prioritize for weight loss."
+>
+  <div class="mb-6 border-b border-stone-200 pb-5">
+    <p class="text-xs font-semibold tracking-widest text-amber-700 uppercase">Pantry Reference</p>
+    <h1 class="mt-1 font-display text-3xl font-bold tracking-tight text-stone-900 sm:text-4xl">
+      Weight-Loss Food Guide
+    </h1>
+    <p class="mt-1.5 max-w-prose text-sm text-stone-600">
+      Quick reference for the kitchen and grocery aisle. Tap any card header to collapse or expand.
+    </p>
+  </div>
+
+  <div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+    <!-- Foods to Avoid Accordion -->
+    <details
+      open
+      class="group overflow-hidden rounded-2xl border border-stone-200 border-l-4 border-l-red-700 bg-white shadow-2xs transition-shadow hover:shadow-sm"
+    >
+      <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-amber-600">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span class="font-display text-lg font-bold tracking-tight text-stone-900">
+            Foods to avoid
+          </span>
+          <span class="rounded-full bg-red-50 px-2.5 py-0.5 text-xs font-semibold text-red-700 ring-1 ring-red-200/80">
+            {guide.avoid.length} items
+          </span>
+        </div>
+        <svg
+          class="h-5 w-5 shrink-0 text-stone-400 transition-transform duration-200 group-open:rotate-180"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </summary>
+      <ul class="divide-y divide-stone-100 border-t border-stone-200 px-5 pb-3">
+        {
+          guide.avoid.map((item) => (
+            <li class="grid grid-cols-[12px_1fr] gap-3 py-3 text-sm leading-relaxed">
+              <span class="mt-2 block h-2 w-2 rounded-full bg-red-700" aria-hidden="true" />
+              <p>
+                <strong class="font-semibold text-stone-900">{item.title}</strong>{" "}
+                <span class="text-stone-600">— {item.detail}</span>
+              </p>
+            </li>
+          ))
+        }
+      </ul>
+    </details>
+
+    <!-- Foods to Prioritize Accordion -->
+    <details
+      open
+      class="group overflow-hidden rounded-2xl border border-stone-200 border-l-4 border-l-emerald-700 bg-white shadow-2xs transition-shadow hover:shadow-sm"
+    >
+      <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-amber-600">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <span class="font-display text-lg font-bold tracking-tight text-stone-900">
+            Foods to prioritize
+          </span>
+          <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200/80">
+            {guide.prioritize.length} items
+          </span>
+        </div>
+        <svg
+          class="h-5 w-5 shrink-0 text-stone-400 transition-transform duration-200 group-open:rotate-180"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </summary>
+      <ul class="divide-y divide-stone-100 border-t border-stone-200 px-5 pb-3">
+        {
+          guide.prioritize.map((item) => (
+            <li class="grid grid-cols-[12px_1fr] gap-3 py-3 text-sm leading-relaxed">
+              <span class="mt-2 block h-2 w-2 rounded-full bg-emerald-700" aria-hidden="true" />
+              <p>
+                <strong class="font-semibold text-stone-900">{item.title}</strong>{" "}
+                <span class="text-stone-600">— {item.detail}</span>
+              </p>
+            </li>
+          ))
+        }
+      </ul>
+    </details>
+  </div>
+
+  <p class="mt-6 max-w-prose text-[13px] text-stone-600">
+    {guide.disclaimer} Main source:{" "}
+    <a
+      href={guide.source.url}
+      class="font-medium text-amber-700 underline underline-offset-2 hover:text-amber-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600"
+    >
+      {guide.source.label}
+    </a>.
+  </p>
+</Layout>

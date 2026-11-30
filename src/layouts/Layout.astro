@@ -1,0 +1,109 @@
+---
+import "../styles/global.css";
+import { MACRO_CAPS } from "../lib/nutrition";
+import { stripBase, withBase } from "../lib/url";
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const {
+  title = "Food Dashboard",
+  description = "Mobile-first Indian recipes, weight-loss food guide, and 7-day high-protein lunch schedule.",
+} = Astro.props;
+
+const pathname = stripBase(Astro.url.pathname);
+
+const navItems = [
+  {
+    href: withBase("/"),
+    label: "Recipes",
+    shortLabel: "Recipes",
+    active: pathname === "/" || pathname.startsWith("/recipes"),
+  },
+  {
+    href: withBase("/foods"),
+    label: "Foods to Avoid",
+    shortLabel: "Avoid",
+    active: pathname === "/foods",
+  },
+  {
+    href: withBase("/tables"),
+    label: "Schedule",
+    shortLabel: "Schedule",
+    active: pathname === "/tables",
+  },
+] as const;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content={description} />
+    <title>{title}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="min-h-screen bg-[#FAF7F2] text-stone-900 text-[15px] leading-relaxed selection:bg-amber-100 selection:text-stone-900">
+    <!-- Unified Sticky Top Header (Mobile + Desktop) -->
+    <header class="sticky top-0 z-30 border-b border-stone-200/90 bg-[#FAF7F2]/95 backdrop-blur-sm">
+      <div class="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-2 sm:px-6 sm:py-2.5">
+        <a
+          href={withBase("/")}
+          class="inline-flex min-h-10 shrink-0 items-center gap-2 font-display text-base font-bold tracking-tight text-stone-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 sm:text-xl"
+        >
+          <span
+            class="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-amber-600/10 text-amber-700 ring-1 ring-amber-600/20 sm:h-8 sm:w-8"
+            aria-hidden="true"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 3a7 7 0 0 0-7 7c0 2.6 1.4 4.8 3.5 6V19a2 2 0 0 0 2 2h3a2 2 0 0 0 2-2v-3c2.1-1.2 3.5-3.4 3.5-6a7 7 0 0 0-7-7Z" />
+              <path d="M9 19h6" />
+            </svg>
+          </span>
+          <span>Food Dashboard</span>
+        </a>
+
+        <nav aria-label="Primary" class="flex items-center gap-1">
+          {
+            navItems.map((item) => (
+              <a
+                href={item.href}
+                aria-current={item.active ? "page" : undefined}
+                class:list={[
+                  "inline-flex min-h-10 items-center rounded-lg px-2.5 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 sm:px-3.5 sm:text-sm",
+                  item.active
+                    ? "bg-amber-50 font-semibold text-amber-700 ring-1 ring-amber-600/25"
+                    : "text-stone-600 hover:bg-stone-100 hover:text-stone-900",
+                ]}
+              >
+                <span class="sm:hidden">{item.shortLabel}</span>
+                <span class="hidden sm:inline">{item.label}</span>
+              </a>
+            ))
+          }
+        </nav>
+      </div>
+    </header>
+
+    <main class="mx-auto max-w-6xl px-4 pt-5 pb-12 sm:px-6 sm:pt-8 md:pb-14">
+      <slot />
+    </main>
+
+    <footer class="mx-auto max-w-6xl border-t border-stone-200 px-4 pt-6 pb-10 text-[13px] text-stone-600 sm:px-6">
+      <p class="max-w-prose leading-relaxed">
+        Nutrition is approximate, per serving shown. Full 10-block bars equal per-meal benchmarks:
+        <span class="font-semibold text-emerald-700">{MACRO_CAPS.protein}g protein</span>,
+        <span class="font-semibold text-amber-700">{MACRO_CAPS.carbs}g carbs</span>,
+        <span class="font-semibold text-red-700">{MACRO_CAPS.fat}g fat</span>.
+      </p>
+    </footer>
+  </body>
+</html>

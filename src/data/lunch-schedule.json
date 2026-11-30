@@ -1,0 +1,17 @@
+{
+  "storageKey": "foodDashboard.lunchSchedule.v1",
+  "macroBenchmarks": {
+    "protein": 35,
+    "carbs": 80,
+    "fat": 30
+  },
+  "days": [
+    { "day": "Mon", "dishes": ["Soya Chunk Curry & Phulka"] },
+    { "day": "Tue", "dishes": ["Tandoori Chicken & Phulka"] },
+    { "day": "Wed", "dishes": ["Grilled Fish, Brown Rice & Dal"] },
+    { "day": "Thu", "dishes": ["Chicken Curry & Phulka"] },
+    { "day": "Fri", "dishes": ["Paneer Tikka, Phulka & Dal"] },
+    { "day": "Sat", "dishes": ["Egg Curry & Rice"] },
+    { "day": "Sun", "dishes": ["Rajma, Rice & Curd"] }
+  ]
+}

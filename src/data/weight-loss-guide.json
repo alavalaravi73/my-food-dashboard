@@ -1,0 +1,31 @@
+{
+  "disclaimer": "General guidance, not medical advice. Portion size matters as much as the food.",
+  "source": {
+    "label": "Mozaffarian et al., NEJM 2011",
+    "url": "https://www.nejm.org/doi/full/10.1056/NEJMoa1014296"
+  },
+  "avoid": [
+    { "title": "Sugary drinks", "detail": "Cola, packaged juice, sweet lassi. Liquid calories that don't keep you full." },
+    { "title": "Chai and coffee with sugar", "detail": "Two spoons a cup, a few cups a day, adds up fast." },
+    { "title": "Mithai", "detail": "Laddu, jalebi, gulab jamun. Sugar and ghee packed into a small piece." },
+    { "title": "Deep-fried snacks", "detail": "Samosa, pakora, punugulu, mirchi bajji soak up oil." },
+    { "title": "Chips and namkeen", "detail": "Mixture, bhujia. Potato chips had the strongest link to weight gain in a 20-year Harvard study." },
+    { "title": "Maida foods", "detail": "White bread, naan, parotta, biscuits. Low in fibre, so hunger comes back quickly." },
+    { "title": "Big helpings of white rice", "detail": "Rice is fine; the size of the heap is the problem." },
+    { "title": "Instant noodles and packet snacks", "detail": "Refined flour, oil and salt with little protein." },
+    { "title": "Processed meat", "detail": "Sausages, salami, nuggets. Linked to steady weight gain over time." },
+    { "title": "Butter and cream curries", "detail": "Butter chicken, malai kofta, restaurant gravies carry a lot of hidden fat." }
+  ],
+  "prioritize": [
+    { "title": "Dal and pulses", "detail": "Moong, toor, masoor, chana. Protein and fibre that keep you full." },
+    { "title": "Vegetables", "detail": "Fill half the plate. Few calories, lots of volume." },
+    { "title": "Plain curd and buttermilk", "detail": "Yogurt had the strongest link to less weight gain in the Harvard study." },
+    { "title": "Eggs", "detail": "Cheap, quick protein for breakfast." },
+    { "title": "Millets", "detail": "Ragi, jowar, bajra, foxtail. More fibre than polished rice or maida." },
+    { "title": "Whole fruit", "detail": "Guava, papaya, apple. Eat the fruit, skip the juice." },
+    { "title": "Sprouts and roasted chana", "detail": "A filling snack in place of fried namkeen." },
+    { "title": "Fish and chicken", "detail": "Grilled, tandoori or in a light curry. Lean protein." },
+    { "title": "Paneer and tofu", "detail": "Protein for vegetarians; keep portions to a palm-size." },
+    { "title": "A small handful of nuts", "detail": "Linked to less weight gain, but measure them: they're calorie-dense." }
+  ]
+}

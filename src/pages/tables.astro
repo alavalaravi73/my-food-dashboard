@@ -1,0 +1,447 @@
+---
+import { getCollection } from "astro:content";
+import Layout from "../layouts/Layout.astro";
+import scheduleConfig from "../data/lunch-schedule.json";
+import cookingTips from "../data/cooking-tips.json";
+
+const entries = (await getCollection("recipes")).sort((a, b) => a.data.order - b.data.order);
+const lunchEntries = entries.filter((e) => e.data.category === "Lunch");
+const lunchPayload = lunchEntries.map((e) => ({
+  name: e.data.name,
+  kcal: e.data.kcal,
+  protein: e.data.protein,
+}));
+
+const initialRows = scheduleConfig.days.map((d) => {
+  const matched = d.dishes
+    .map((name) => lunchPayload.find((l) => l.name === name))
+    .filter((x): x is (typeof lunchPayload)[number] => Boolean(x));
+  return {
+    day: d.day,
+    names: matched.map((m) => m.name),
+    kcal: matched.reduce((s, r) => s + r.kcal, 0),
+    protein: matched.reduce((s, r) => s + r.protein, 0),
+  };
+});
+
+const plannedInitial = initialRows.filter((r) => r.names.length > 0);
+const initialAvgKcal = plannedInitial.length
+  ? Math.round(plannedInitial.reduce((s, r) => s + r.kcal, 0) / plannedInitial.length)
+  : 0;
+const initialAvgProt = plannedInitial.length
+  ? Math.round(plannedInitial.reduce((s, r) => s + r.protein, 0) / plannedInitial.length)
+  : 0;
+---
+
+<Layout
+  title="Schedule & Cooking Tips — Food Dashboard"
+  description="Mobile-first 7-day high-protein lunch schedule and essential kitchen cooking tips."
+>
+  <div class="mb-5 border-b border-stone-200 pb-5">
+    <p class="text-xs font-semibold tracking-widest text-amber-700 uppercase">Weekly Planner</p>
+    <h1 class="mt-1 font-display text-3xl font-bold tracking-tight text-stone-900 sm:text-4xl">
+      Weekly Lunch Schedule
+    </h1>
+    <p class="mt-1.5 max-w-prose text-sm text-stone-600">
+      Pick a day to plan or adjust your high-protein lunches, or switch to <strong>All</strong> for full-week meal prep.
+    </p>
+  </div>
+
+  <!-- Section 1: Sticky Day-Pill Switcher + Mobile-First Schedule Cards -->
+  <section aria-labelledby="schedule-heading" class="mb-10">
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <h2 id="schedule-heading" class="sr-only">7-day lunch schedule</h2>
+        <span
+          id="schedule-sub"
+          class="rounded-full bg-amber-50 px-3 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200/80"
+        >
+          7 of 7 days planned
+        </span>
+        <span class="rounded-full border border-stone-200 bg-white px-3 py-1 text-xs text-stone-600">
+          Avg: <strong id="schedule-avg-kcal" class="font-semibold text-stone-900 tabular-nums">{initialAvgKcal}</strong> kcal ·
+          <strong id="schedule-avg-prot" class="font-semibold text-emerald-700 tabular-nums">{initialAvgProt}g</strong> P
+        </span>
+      </div>
+      <button
+        id="schedule-reset"
+        type="button"
+        class="inline-flex min-h-11 cursor-pointer items-center rounded-lg px-2 text-sm font-semibold text-amber-700 underline underline-offset-2 hover:bg-amber-50 hover:text-amber-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600"
+      >
+        Reset week
+      </button>
+    </div>
+
+    <!-- Sticky Day-Pill Bar -->
+    <div
+      class="sticky top-[57px] z-20 -mx-4 mb-5 border-y border-stone-200/80 bg-[#FAF7F2]/95 px-4 py-2.5 backdrop-blur-sm sm:top-[61px] sm:-mx-6 sm:px-6"
+    >
+      <div
+        id="day-pills"
+        role="group"
+        aria-label="Select day of week"
+        class="no-scrollbar flex items-center gap-2 overflow-x-auto"
+      >
+        {
+          scheduleConfig.days.map((d, idx) => (
+            <button
+              type="button"
+              data-day-pill={String(idx)}
+              aria-pressed="false"
+              class="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-stone-200 bg-white px-4 text-sm font-medium text-stone-700 transition-colors hover:border-stone-300 hover:text-stone-900 aria-pressed:border-amber-600 aria-pressed:bg-amber-600 aria-pressed:font-semibold aria-pressed:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600"
+            >
+              {d.day}
+            </button>
+          ))
+        }
+        <button
+          type="button"
+          data-day-pill="all"
+          aria-pressed="false"
+          class="inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-stone-200 bg-white px-4 text-sm font-medium text-stone-700 transition-colors hover:border-stone-300 hover:text-stone-900 aria-pressed:border-amber-600 aria-pressed:bg-amber-600 aria-pressed:font-semibold aria-pressed:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600"
+        >
+          All
+        </button>
+      </div>
+    </div>
+
+    <!-- Day Cards Container (Centered single card on single-day view; multi-column grid on All) -->
+    <div id="schedule-cards" class="mx-auto max-w-2xl space-y-4">
+      {
+        initialRows.map((row) => (
+          <article class="rounded-xl border border-stone-200 bg-white p-4 shadow-sm sm:p-5">
+            <div class="flex items-start justify-between gap-2">
+              <h3 class="font-display text-lg font-bold text-stone-900">{row.day}</h3>
+              <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200/80 tabular-nums">
+                {row.kcal} kcal · {row.protein}g P
+              </span>
+            </div>
+            <p class="mt-2 text-sm text-stone-600">
+              {row.names.length > 0 ? row.names.join(", ") : "No lunch planned"}
+            </p>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- Section 2: Cooking Tips (Zero-JS Native Accordion) -->
+  <section aria-labelledby="tips-heading">
+    <details
+      class="group overflow-hidden rounded-2xl border border-stone-200 border-l-4 border-l-amber-600 bg-white shadow-2xs transition-shadow hover:shadow-sm"
+    >
+      <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 px-5 py-3.5 transition-colors hover:bg-stone-50 focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-amber-600">
+        <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+          <h2 id="tips-heading" class="font-display text-lg font-bold tracking-tight text-stone-900">
+            Tips
+          </h2>
+          <span class="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-200/80">
+            {cookingTips.tips.length} tips
+          </span>
+        </div>
+        <svg
+          class="h-5 w-5 shrink-0 text-stone-400 transition-transform duration-200 group-open:rotate-180"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </summary>
+
+      <ol class="divide-y divide-stone-100 border-t border-stone-200 px-5 py-2">
+        {
+          cookingTips.tips.map((tip, idx) => (
+            <li class="grid grid-cols-[26px_1fr] items-baseline gap-2.5 py-3 text-sm leading-relaxed text-stone-800">
+              <span class="font-display text-xs font-bold text-amber-700 tabular-nums">
+                {idx + 1}.
+              </span>
+              <p>{tip}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </details>
+  </section>
+
+  <script
+    id="schedule-seed"
+    type="application/json"
+    set:html={JSON.stringify({
+      storageKey: scheduleConfig.storageKey,
+      days: scheduleConfig.days,
+      lunches: lunchPayload,
+    })}
+  />
+</Layout>
+
+<script>
+  interface LunchItem {
+    name: string;
+    kcal: number;
+    protein: number;
+  }
+  interface SeedData {
+    storageKey: string;
+    days: { day: string; dishes: string[] }[];
+    lunches: LunchItem[];
+  }
+
+  const seedEl = document.getElementById("schedule-seed");
+  const cardsEl = document.getElementById("schedule-cards");
+  const pillsEl = document.getElementById("day-pills");
+  const subEl = document.getElementById("schedule-sub");
+  const avgKcalEl = document.getElementById("schedule-avg-kcal");
+  const avgProtEl = document.getElementById("schedule-avg-prot");
+  const resetBtn = document.getElementById("schedule-reset");
+
+  if (seedEl && cardsEl && pillsEl) {
+    const seed = JSON.parse(seedEl.textContent || "{}") as SeedData;
+    const lunches = seed.lunches || [];
+    const lunchByName: Record<string, LunchItem> = Object.create(null);
+    for (const item of lunches) lunchByName[item.name] = item;
+
+    // Map JS getDay() (Sun=0, Mon=1..Sat=6) -> Mon=0..Sun=6
+    const todayIdx = (new Date().getDay() + 6) % 7;
+    let selectedDay: number | "all" = todayIdx;
+
+    const defaultWeek = (): string[][] =>
+      seed.days.map((d) => d.dishes.filter((name) => Boolean(lunchByName[name])));
+
+    const loadWeek = (): string[][] => {
+      try {
+        const raw = window.localStorage.getItem(seed.storageKey);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length === seed.days.length) {
+            return parsed.map((list: unknown) =>
+              Array.isArray(list)
+                ? list.filter((n): n is string => typeof n === "string" && Boolean(lunchByName[n]))
+                : [],
+            );
+          }
+        }
+      } catch {
+        // Ignore storage errors in restricted contexts
+      }
+      return defaultWeek();
+    };
+
+    const saveWeek = () => {
+      try {
+        window.localStorage.setItem(seed.storageKey, JSON.stringify(schedule));
+      } catch {
+        // Ignore storage errors
+      }
+    };
+
+    const pickNext = (current: string[]): string | null => {
+      const fresh = lunches.find((l) => !current.includes(l.name));
+      return fresh?.name || null;
+    };
+
+    let schedule = loadWeek();
+
+    const syncPills = () => {
+      const target = selectedDay === "all" ? "all" : String(selectedDay);
+      pillsEl.querySelectorAll<HTMLButtonElement>("[data-day-pill]").forEach((btn) => {
+        btn.setAttribute("aria-pressed", String(btn.dataset.dayPill === target));
+      });
+    };
+
+    const computeDayTotals = (dayIdx: number) => {
+      let kcal = 0;
+      let protein = 0;
+      for (const dishName of schedule[dayIdx]) {
+        const rec = lunchByName[dishName];
+        if (rec) {
+          kcal += rec.kcal;
+          protein += rec.protein;
+        }
+      }
+      return { kcal, protein };
+    };
+
+    const updateSummary = () => {
+      let planned = 0;
+      let totalKcal = 0;
+      let totalProt = 0;
+      seed.days.forEach((_, dayIdx) => {
+        if (!schedule[dayIdx].length) return;
+        const { kcal, protein } = computeDayTotals(dayIdx);
+        planned++;
+        totalKcal += kcal;
+        totalProt += protein;
+      });
+      if (subEl) subEl.textContent = `${planned} of ${seed.days.length} days planned`;
+      if (avgKcalEl) avgKcalEl.textContent = planned ? String(Math.round(totalKcal / planned)) : "0";
+      if (avgProtEl) avgProtEl.textContent = `${planned ? Math.round(totalProt / planned) : 0}g`;
+    };
+
+    const render = (focusDay?: number, focusKind?: "last-select" | "add") => {
+      cardsEl.textContent = "";
+      cardsEl.className =
+        selectedDay === "all"
+          ? "grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3"
+          : "mx-auto max-w-2xl space-y-4";
+
+      seed.days.forEach((dayInfo, dayIdx) => {
+        if (selectedDay !== "all" && selectedDay !== dayIdx) return;
+
+        const dishes = schedule[dayIdx];
+        const { kcal: dayKcal, protein: dayProt } = computeDayTotals(dayIdx);
+
+        const card = document.createElement("article");
+        card.className = "flex flex-col rounded-xl border border-stone-200 bg-white p-4 shadow-sm sm:p-5";
+
+        const header = document.createElement("div");
+        header.className = "mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3";
+
+        const titleWrap = document.createElement("div");
+        titleWrap.className = "flex items-center gap-2";
+
+        const h3 = document.createElement("h3");
+        h3.className = "font-display text-lg font-bold text-stone-900";
+        h3.textContent = dayInfo.day;
+        titleWrap.appendChild(h3);
+
+        if (dayIdx === todayIdx) {
+          const todayBadge = document.createElement("span");
+          todayBadge.className =
+            "rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200/80";
+          todayBadge.textContent = "Today";
+          titleWrap.appendChild(todayBadge);
+        }
+
+        const totals = document.createElement("span");
+        totals.className =
+          "rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-200/80 tabular-nums";
+        totals.textContent = `${dayKcal} kcal · ${dayProt}g P`;
+
+        header.appendChild(titleWrap);
+        header.appendChild(totals);
+        card.appendChild(header);
+
+        const stack = document.createElement("div");
+        stack.className = "flex flex-1 flex-col items-start gap-2.5";
+        let addButton: HTMLButtonElement | null = null;
+        const syncAddButton = () => {
+          if (!addButton) return;
+          const canAdd = pickNext(dishes) !== null;
+          addButton.disabled = !canAdd;
+          addButton.textContent = canAdd ? "+ Add dish" : "All dishes added";
+        };
+
+        if (!dishes.length) {
+          const empty = document.createElement("p");
+          empty.className = "text-sm text-stone-500";
+          empty.textContent = "No lunch planned yet.";
+          stack.appendChild(empty);
+        }
+
+        dishes.forEach((dishName, itemIdx) => {
+          const row = document.createElement("div");
+          row.className = "flex w-full items-center gap-2";
+
+          const sel = document.createElement("select");
+          sel.className =
+            "min-h-11 min-w-0 flex-1 rounded-xl border border-stone-200 bg-white px-3 text-sm text-stone-900 shadow-2xs focus-visible:border-amber-600 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-amber-600";
+          sel.setAttribute("aria-label", `Lunch dish ${itemIdx + 1} for ${dayInfo.day}`);
+
+          for (const lr of lunches) {
+            const opt = document.createElement("option");
+            opt.value = lr.name;
+            opt.textContent = `${lr.name} (${lr.protein}g P · ${lr.kcal} kcal)`;
+            if (lr.name === dishName) opt.selected = true;
+            sel.appendChild(opt);
+          }
+          sel.value = dishName;
+
+          const del = document.createElement("button");
+          del.type = "button";
+          del.className =
+            "inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-stone-200 bg-white text-base font-bold text-stone-700 transition-colors hover:border-red-300 hover:bg-red-50 hover:text-red-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600";
+          del.textContent = "−";
+          del.setAttribute("aria-label", `Remove ${dishName} from ${dayInfo.day}`);
+          del.addEventListener("click", () => {
+            schedule[dayIdx].splice(itemIdx, 1);
+            saveWeek();
+            render(dayIdx, "add");
+          });
+
+          // Update totals in place without tearing down <select> so the native picker closes cleanly
+          sel.addEventListener("change", () => {
+            schedule[dayIdx][itemIdx] = sel.value;
+            saveWeek();
+            const nextTotals = computeDayTotals(dayIdx);
+            totals.textContent = `${nextTotals.kcal} kcal · ${nextTotals.protein}g P`;
+            del.setAttribute("aria-label", `Remove ${sel.value} from ${dayInfo.day}`);
+            updateSummary();
+            syncAddButton();
+          });
+
+          row.appendChild(sel);
+          row.appendChild(del);
+          stack.appendChild(row);
+        });
+
+        if (lunches.length) {
+          const add = document.createElement("button");
+          add.type = "button";
+          add.className =
+            "mt-auto inline-flex min-h-11 cursor-pointer items-center rounded-xl border border-amber-200 bg-amber-50/80 px-3.5 text-sm font-semibold text-amber-800 transition-colors hover:border-amber-300 hover:bg-amber-100/80 disabled:cursor-not-allowed disabled:border-stone-200 disabled:bg-stone-100 disabled:text-stone-500 disabled:hover:bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600";
+          add.setAttribute("aria-label", `Add lunch dish to ${dayInfo.day}`);
+          add.addEventListener("click", () => {
+            const next = pickNext(schedule[dayIdx]);
+            if (!next) return;
+            schedule[dayIdx].push(next);
+            saveWeek();
+            render(dayIdx, "last-select");
+          });
+          addButton = add;
+          syncAddButton();
+          stack.appendChild(add);
+        }
+
+        card.appendChild(stack);
+        cardsEl.appendChild(card);
+
+        if (focusDay === dayIdx) {
+          if (focusKind === "last-select") {
+            const all = card.querySelectorAll<HTMLSelectElement>("select");
+            all[all.length - 1]?.focus();
+          } else if (focusKind === "add") {
+            const btns = card.querySelectorAll<HTMLButtonElement>("button");
+            btns[btns.length - 1]?.focus();
+          }
+        }
+      });
+
+      updateSummary();
+      syncPills();
+    };
+
+    pillsEl.addEventListener("click", (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-day-pill]");
+      if (!btn || !btn.dataset.dayPill) return;
+      selectedDay = btn.dataset.dayPill === "all" ? "all" : Number(btn.dataset.dayPill);
+      render();
+    });
+
+    resetBtn?.addEventListener("click", () => {
+      schedule = defaultWeek();
+      saveWeek();
+      render();
+      resetBtn.focus();
+    });
+
+    render();
+    // Scroll active today pill into view on narrow phones
+    const activePill = pillsEl.querySelector<HTMLButtonElement>('[aria-pressed="true"]');
+    activePill?.scrollIntoView({ behavior: "instant", inline: "center", block: "nearest" });
+  }
+</script>

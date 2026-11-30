@@ -1,0 +1,346 @@
+---
+import { getCollection } from "astro:content";
+import Layout from "../layouts/Layout.astro";
+import MacroBar from "../components/MacroBar.astro";
+import { GOAL_RULES, MACRO_CAPS, getGoals } from "../lib/nutrition";
+import { withBase } from "../lib/url";
+
+const entries = (await getCollection("recipes")).sort((a, b) => a.data.order - b.data.order);
+const categories = ["All", ...new Set(entries.map((e) => e.data.category))];
+const goalLabels = ["All goals", ...GOAL_RULES.map((g) => g.label)];
+
+const mealCardStyles: Record<string, { card: string; pill: string }> = {
+  Breakfast: {
+    card: "bg-amber-50/75 border-amber-200/80 hover:border-amber-400/70",
+    pill: "bg-amber-100/90 text-amber-900",
+  },
+  Lunch: {
+    card: "bg-emerald-50/70 border-emerald-200/80 hover:border-emerald-400/70",
+    pill: "bg-emerald-100/90 text-emerald-900",
+  },
+  Dinner: {
+    card: "bg-indigo-50/60 border-indigo-200/80 hover:border-indigo-400/70",
+    pill: "bg-indigo-100/90 text-indigo-900",
+  },
+  Snack: {
+    card: "bg-orange-50/70 border-orange-200/80 hover:border-orange-400/70",
+    pill: "bg-orange-100/90 text-orange-900",
+  },
+  Dessert: {
+    card: "bg-rose-50/70 border-rose-200/80 hover:border-rose-400/70",
+    pill: "bg-rose-100/90 text-rose-900",
+  },
+};
+const fallbackMealStyle = {
+  card: "bg-white border-stone-200 hover:border-amber-600/40",
+  pill: "bg-stone-100 text-stone-700",
+};
+---
+
+<Layout title="Food Dashboard — Recipes">
+  <section aria-labelledby="recipes-heading">
+    <!-- Editorial Header & Controls -->
+    <div class="mb-6 flex flex-col gap-4 border-b border-stone-200 pb-5 sm:flex-row sm:items-end sm:justify-between">
+      <div>
+        <p class="text-xs font-semibold tracking-widest text-amber-700 uppercase">Kitchen Index</p>
+        <h1 id="recipes-heading" class="mt-1 font-display text-3xl font-bold tracking-tight text-stone-900 sm:text-4xl">
+          Recipes
+        </h1>
+        <p id="count" class="mt-1 text-sm text-stone-600" aria-live="polite">
+          {entries.length} {entries.length === 1 ? "recipe" : "recipes"}
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+        <div class="relative w-full sm:w-64">
+          <svg
+            class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-stone-400"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <path d="m21 21-4.3-4.3" />
+          </svg>
+          <input
+            id="search"
+            type="search"
+            placeholder="Search dishes or ingredients…"
+            aria-label="Search recipes"
+            class="min-h-11 w-full rounded-xl border border-stone-200 bg-white py-2 pr-3 pl-9 text-sm text-stone-900 shadow-2xs placeholder:text-stone-400 focus-visible:border-amber-600 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-amber-600"
+          />
+        </div>
+        <select
+          id="sort"
+          aria-label="Sort recipes"
+          class="min-h-11 w-full rounded-xl border border-stone-200 bg-white px-3.5 text-sm font-medium text-stone-900 shadow-2xs focus-visible:border-amber-600 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-amber-600 sm:w-auto"
+        >
+          <option value="default">Sort: Default</option>
+          <option value="protein-desc">Protein: High to Low</option>
+          <option value="efficiency-desc">Protein / kcal: Best first</option>
+          <option value="kcal-asc">Calories: Low to High</option>
+          <option value="kcal-desc">Calories: High to Low</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Compact Filter Bars -->
+    <div class="mb-4 grid gap-2">
+      <div class="grid grid-cols-[44px_1fr] items-center gap-x-2">
+        <span class="text-[11px] font-semibold tracking-wider text-stone-500 uppercase">Meal</span>
+        <div
+          id="filters"
+          role="group"
+          aria-label="Filter by meal"
+          class="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto sm:flex-wrap"
+        >
+          {
+            categories.map((cat) => (
+              <button
+                type="button"
+                data-meal={cat}
+                aria-pressed={cat === "All" ? "true" : "false"}
+                class="h-8 shrink-0 cursor-pointer rounded-full border border-stone-200 bg-white px-2.5 text-xs font-medium text-stone-600 transition-colors hover:border-stone-300 hover:text-stone-900 aria-pressed:border-amber-600 aria-pressed:bg-amber-600 aria-pressed:font-semibold aria-pressed:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600"
+              >
+                {cat}
+              </button>
+            ))
+          }
+        </div>
+      </div>
+
+      <div class="grid grid-cols-[44px_1fr] items-center gap-x-2">
+        <span class="text-[11px] font-semibold tracking-wider text-stone-500 uppercase">Goal</span>
+        <div
+          id="goal-filters"
+          role="group"
+          aria-label="Filter by nutrition goal"
+          class="no-scrollbar flex flex-nowrap gap-1.5 overflow-x-auto sm:flex-wrap"
+        >
+          {
+            goalLabels.map((label) => (
+              <button
+                type="button"
+                data-goal={label}
+                aria-pressed={label === "All goals" ? "true" : "false"}
+                class="h-8 shrink-0 cursor-pointer rounded-full border border-stone-200 bg-white px-2.5 text-xs font-medium text-stone-600 transition-colors hover:border-emerald-300 hover:text-emerald-800 aria-pressed:border-emerald-700 aria-pressed:bg-emerald-700 aria-pressed:font-semibold aria-pressed:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600"
+              >
+                {label}
+              </button>
+            ))
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Recipe Card Grid (2 columns on mobile, 3 on lg, 4 on xl) -->
+    <ul id="grid" class="grid grid-cols-2 gap-2.5 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4">
+      {
+        entries.map((entry) => {
+          const r = entry.data;
+          const tags = getGoals(r);
+          const mealStyle = mealCardStyles[r.category] ?? fallbackMealStyle;
+          const searchBlob = `${r.name} ${r.desc} ${r.category} ${r.serving} ${tags.join(" ")}`.toLowerCase();
+          return (
+            <li
+              class:list={[
+                "flex min-w-0 flex-col rounded-xl border p-2.5 shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md sm:rounded-2xl sm:p-4",
+                mealStyle.card,
+              ]}
+              data-card
+              data-order={r.order}
+              data-category={r.category}
+              data-goals={tags.join("|")}
+              data-search={searchBlob}
+              data-kcal={r.kcal}
+              data-protein={r.protein}
+            >
+              <div class="mb-1.5 flex flex-wrap items-center gap-1 sm:mb-2 sm:gap-1.5">
+                <span
+                  class:list={[
+                    "rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide sm:px-2.5 sm:text-[11px]",
+                    mealStyle.pill,
+                  ]}
+                >
+                  {r.category}
+                </span>
+                <span class="max-w-full truncate rounded-full border border-stone-900/10 bg-white/75 px-2 py-0.5 text-[10px] font-medium text-stone-700 sm:px-2.5 sm:text-[11px]">
+                  {r.serving}
+                </span>
+              </div>
+
+              <h2 class="font-display text-[15px] leading-snug font-bold tracking-tight text-stone-900 sm:text-lg">
+                <a
+                  href={withBase(`/recipes/${entry.id}`)}
+                  class="text-stone-900 underline-offset-4 transition-colors hover:text-amber-700 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600"
+                >
+                  {r.name}
+                </a>
+              </h2>
+              <p class="mt-1 mb-2 line-clamp-2 text-xs leading-snug text-stone-600 sm:mt-1.5 sm:mb-3 sm:line-clamp-none sm:text-[13px] sm:leading-relaxed">
+                {r.desc}
+              </p>
+
+              {tags.length > 0 && (
+                <div class="mb-2 flex flex-wrap gap-1 sm:mb-3 sm:gap-1.5">
+                  {tags.map((label) => (
+                    <button
+                      type="button"
+                      data-card-goal={label}
+                      aria-pressed="false"
+                      class="min-h-6 cursor-pointer rounded-full border border-emerald-200 bg-white/80 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 transition-colors hover:border-emerald-300 hover:bg-emerald-50 aria-pressed:border-emerald-700 aria-pressed:bg-emerald-700 aria-pressed:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600 sm:min-h-8 sm:px-2.5 sm:text-[11px]"
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <dl class="mt-auto grid gap-1 border-t border-stone-900/10 pt-2 sm:gap-1.5 sm:pt-3">
+                <div class="mb-0.5 grid grid-cols-[42px_1fr_auto] items-center gap-1.5 text-[11px] sm:grid-cols-[54px_1fr_auto] sm:gap-2.5 sm:text-[13px]">
+                  <dt class="text-stone-500">~kcal</dt>
+                  <dd aria-hidden="true" />
+                  <dd class="text-right font-display text-sm leading-none font-bold text-stone-900 tabular-nums sm:text-base">
+                    {r.kcal}
+                  </dd>
+                </div>
+                <MacroBar label="Protein" grams={r.protein} cap={MACRO_CAPS.protein} tone="protein" compact />
+                <MacroBar label="Carbs" grams={r.carbs} cap={MACRO_CAPS.carbs} tone="carbs" compact />
+                <MacroBar label="Fat" grams={r.fat} cap={MACRO_CAPS.fat} tone="fat" compact />
+              </dl>
+            </li>
+          );
+        })
+      }
+    </ul>
+
+    <div id="empty-state" class="hidden rounded-2xl border border-dashed border-stone-300 bg-white/70 px-6 py-12 text-center text-sm text-stone-600">
+      <p>No matching recipes found.</p>
+      <button
+        id="clear-filters"
+        type="button"
+        class="mt-3 inline-flex min-h-11 cursor-pointer items-center rounded-xl bg-amber-600 px-4 text-sm font-semibold text-white transition-colors hover:bg-amber-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-600"
+      >
+        Clear filters
+      </button>
+    </div>
+  </section>
+</Layout>
+
+<script>
+  const grid = document.getElementById("grid");
+  const countEl = document.getElementById("count");
+  const searchEl = document.getElementById("search") as HTMLInputElement | null;
+  const sortEl = document.getElementById("sort") as HTMLSelectElement | null;
+  const mealNav = document.getElementById("filters");
+  const goalNav = document.getElementById("goal-filters");
+  const emptyEl = document.getElementById("empty-state");
+  const clearBtn = document.getElementById("clear-filters");
+
+  if (grid && mealNav && goalNav) {
+    const cards = Array.from(grid.querySelectorAll<HTMLLIElement>("[data-card]"));
+    let activeMeal = "All";
+    let activeGoal = "All goals";
+    let query = "";
+    let sortBy = "default";
+
+    const syncButtons = () => {
+      mealNav.querySelectorAll<HTMLButtonElement>("[data-meal]").forEach((btn) => {
+        btn.setAttribute("aria-pressed", String(btn.dataset.meal === activeMeal));
+      });
+      goalNav.querySelectorAll<HTMLButtonElement>("[data-goal]").forEach((btn) => {
+        btn.setAttribute("aria-pressed", String(btn.dataset.goal === activeGoal));
+      });
+      grid.querySelectorAll<HTMLButtonElement>("[data-card-goal]").forEach((btn) => {
+        btn.setAttribute("aria-pressed", String(btn.dataset.cardGoal === activeGoal));
+      });
+    };
+
+    const apply = () => {
+      const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      const visible: HTMLLIElement[] = [];
+
+      for (const card of cards) {
+        const mealOk = activeMeal === "All" || card.dataset.category === activeMeal;
+        const cardGoals = (card.dataset.goals || "").split("|").filter(Boolean);
+        const goalOk = activeGoal === "All goals" || cardGoals.includes(activeGoal);
+        const blob = card.dataset.search || "";
+        const searchOk = terms.every((t) => blob.includes(t));
+        const show = mealOk && goalOk && searchOk;
+        card.hidden = !show;
+        if (show) visible.push(card);
+      }
+
+      const sorted = cards.slice().sort((a, b) => {
+        const ka = Number(a.dataset.kcal || 0);
+        const kb = Number(b.dataset.kcal || 0);
+        const pa = Number(a.dataset.protein || 0);
+        const pb = Number(b.dataset.protein || 0);
+        if (sortBy === "protein-desc") return pb - pa || ka - kb;
+        if (sortBy === "efficiency-desc") {
+          const ea = ka > 0 ? pa / ka : 0;
+          const eb = kb > 0 ? pb / kb : 0;
+          return eb - ea || pb - pa;
+        }
+        if (sortBy === "kcal-asc") return ka - kb || pb - pa;
+        if (sortBy === "kcal-desc") return kb - ka || pb - pa;
+        return Number(a.dataset.order || 0) - Number(b.dataset.order || 0);
+      });
+
+      for (const card of sorted) grid.appendChild(card);
+
+      if (countEl) {
+        countEl.textContent = `${visible.length} ${visible.length === 1 ? "recipe" : "recipes"}`;
+      }
+      if (emptyEl) emptyEl.classList.toggle("hidden", visible.length > 0);
+      syncButtons();
+    };
+
+    mealNav.addEventListener("click", (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-meal]");
+      if (!btn || !btn.dataset.meal) return;
+      activeMeal = btn.dataset.meal;
+      apply();
+    });
+
+    goalNav.addEventListener("click", (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-goal]");
+      if (!btn || !btn.dataset.goal) return;
+      activeGoal = btn.dataset.goal;
+      apply();
+    });
+
+    grid.addEventListener("click", (e) => {
+      const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-card-goal]");
+      if (!btn || !btn.dataset.cardGoal) return;
+      activeGoal = activeGoal === btn.dataset.cardGoal ? "All goals" : btn.dataset.cardGoal;
+      apply();
+      btn.focus();
+    });
+
+    searchEl?.addEventListener("input", () => {
+      query = searchEl.value || "";
+      apply();
+    });
+
+    sortEl?.addEventListener("change", () => {
+      sortBy = sortEl.value || "default";
+      apply();
+    });
+
+    clearBtn?.addEventListener("click", () => {
+      activeMeal = "All";
+      activeGoal = "All goals";
+      query = "";
+      if (searchEl) {
+        searchEl.value = "";
+        searchEl.focus();
+      }
+      apply();
+    });
+  }
+</script>
